@@ -1,0 +1,11 @@
+name: sentio-document-editor
+version: 0.1.1
+description: "Read approved document sections, inspect structure and return proposed edits for Sentio One. Never writes files."
+author: "Sentio"
+provides_tools:
+  - sentio_document_list_sections
+  - sentio_document_read_sections
+  - sentio_document_read_references
+  - sentio_document_propose
+provides_hooks:
+  - on_session_end

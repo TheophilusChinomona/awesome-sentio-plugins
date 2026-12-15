@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requestId": "req-7f3a",
+  "documentId": "doc-opaque-42",
+  "revision": "rev-0009",
+  "sections": [
+    {"id": "sec-pricing", "text": "Payment is due within 60 days of invoice."}
+  ],
+  "instruction": "Align this section with the requirements checklist.",
+  "references": [
+    {"id": "ref-checklist", "text": "4.2 Payment terms must be 30 days."}
+  ]
+}

@@ -2,7 +2,11 @@
 
 [![Tests](https://github.com/TheophilusChinomona/awesome-sentio-plugins/actions/workflows/tests.yml/badge.svg)](https://github.com/TheophilusChinomona/awesome-sentio-plugins/actions/workflows/tests.yml)
 
-Standalone repository for ECC plugins for Hermes/Athena.
+Sentio and ECC plugins for Hermes.
+
+## Sentio plugins
+
+[Sentio Document Editor](plugins/sentio-document-editor) lets an agent review approved Word document sections and propose edits. Install it separately from the ECC packs.
 
 ## Contents
 
