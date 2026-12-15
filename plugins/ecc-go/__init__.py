@@ -9,7 +9,7 @@ Provides 8 skills:
   - golang-patterns
   - golang-testing
   - rules-golang
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 

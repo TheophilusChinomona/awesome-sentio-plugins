@@ -7,7 +7,7 @@ Provides 6 skills:
   - laravel-tdd
   - laravel-verification
   - rules-php
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 
@@ -35,4 +35,4 @@ def register(ctx):
                 description=f"ECC: {skill}",
             )
 
-        pass  # No slash commands to register
+        # No slash commands to register

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "requestId": "req-7f3a",
+  "documentId": "doc-opaque-42",
+  "revision": "rev-0009",
+  "proposals": [
+    {
+      "id": "p1",
+      "sectionId": "sec-pricing",
+      "original": "within 60 days",
+      "replacement": "within 30 days",
+      "reason": "Requirement 4.2 asks for a 30-day payment term."
+    }
+  ]
+}

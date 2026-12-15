@@ -9,7 +9,7 @@ Provides 8 skills:
   - rules-rust
   - rust-patterns
   - rust-testing
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 

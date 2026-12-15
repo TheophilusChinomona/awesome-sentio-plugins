@@ -1,100 +1,59 @@
-# awesome-sentio-plugins
+# Sentio plugins for Hermes
 
-[![Tests](https://github.com/TheophilusChinomona/awesome-sentio-plugins/actions/workflows/tests.yml/badge.svg)](https://github.com/TheophilusChinomona/awesome-sentio-plugins/actions/workflows/tests.yml)
+Review Word documents in Sentio One or give your Hermes agents a set of coding skills. This repository contains **Sentio Document Editor** and **21 ECC packs**. Each installs independently.
 
-Standalone repository for ECC plugins for Hermes/Athena.
+| I want to… | Start here |
+| --- | --- |
+| Review a Word document with an agent | [Set up Sentio Document Editor](plugins/sentio-document-editor/README.md) |
+| Add coding skills to a Hermes profile | [Install ECC packs](#install-ecc-packs) |
+| Pick skills for a specific project | [Browse the packs](#browse-the-packs) |
+| Develop or test a plugin | [Development](#development) |
 
-## Contents
+## Sentio Document Editor
 
-This repo contains the following plugin packs under `plugins/`:
+Select the paragraphs and references you want reviewed, then preview what the agent will receive. The agent returns proposed edits. You decide which changes to apply and where to save the copy.
 
-- ecc-architecture
-- ecc-auto-router
-- ecc-code-review
-- ecc-core
-- ecc-cpp
-- ecc-dart-flutter
-- ecc-devops
-- ecc-documentation
-- ecc-dotnet
-- ecc-extras
-- ecc-go
-- ecc-java-kotlin
-- ecc-ml-ai
-- ecc-perl
-- ecc-php
-- ecc-python
-- ecc-rust
-- ecc-security
-- ecc-swift
-- ecc-testing
-- ecc-typescript
+If your Sentio One build lists **Marketplace → Plugins → Sentio Document Editor**, select the agent and machine first, then choose **Install**. For a remote agent, the plugin runs on the remote gateway. The [editor guide](plugins/sentio-document-editor/README.md) covers Git installation, a first review, privacy, and troubleshooting.
 
-## Structure
+## Install ECC packs
 
-```text
-plugins/
-  ecc-*/
-    plugin.yaml
-    __init__.py
-    skills/*.md
+You'll need Git and Python 3.10 or later. Run these commands on the machine that hosts the agent.
+
+```sh
+git clone https://github.com/TheophilusChinomona/awesome-sentio-plugins.git
+cd awesome-sentio-plugins
 ```
 
-## Usage
+**Back up any customized packs first.** The installer removes each selected pack's existing directory before copying the new one. The default destination is `~/.hermes/plugins`. For a different profile, choose that profile's plugins directory.
 
-### Interactive installer (recommended)
+To choose packs interactively, run `python installer.py`. Enter comma-separated numbers and confirm the destination. For a Python project, you can install a starter set directly.
 
-Run the installer and choose exactly which plugins to install:
-
-```bash
-python installer.py
-```
-
-It will:
-- show all available `ecc-*` plugins
-- ask you to choose by number or `all`
-- ask for install path (defaults to `~/.hermes/plugins`)
-
-### Non-interactive installer (CI/automation)
-
-Install specific plugins:
-
-```bash
+```sh
 python installer.py --plugins ecc-core,ecc-python --target ~/.hermes/plugins
 ```
 
-Install all plugins:
+Restart the gateway and run `hermes plugins list` in the same profile. Check that the selected packs appear and enable the ones you want to use. The `--plugins all` option copies every `ecc-*` directory, including the router. It leaves Sentio Document Editor untouched.
 
-```bash
-python installer.py --plugins all --target ~/.hermes/plugins
-```
+## Browse the packs
 
-### Manual copy
+| Area | Packs |
+| --- | --- |
+| Planning and quality | [Core](plugins/ecc-core) · [Architecture](plugins/ecc-architecture) · [Code review](plugins/ecc-code-review) · [Testing](plugins/ecc-testing) |
+| Operations and documentation | [DevOps](plugins/ecc-devops) · [Security](plugins/ecc-security) · [Documentation](plugins/ecc-documentation) |
+| Languages and frameworks | [C++](plugins/ecc-cpp) · [Dart and Flutter](plugins/ecc-dart-flutter) · [.NET](plugins/ecc-dotnet) · [Go](plugins/ecc-go) · [Java and Kotlin](plugins/ecc-java-kotlin) · [Perl](plugins/ecc-perl) · [PHP](plugins/ecc-php) · [Python](plugins/ecc-python) · [Rust](plugins/ecc-rust) · [Swift](plugins/ecc-swift) · [TypeScript](plugins/ecc-typescript) |
+| Specialized skills | [Machine learning and AI](plugins/ecc-ml-ai) · [Extras](plugins/ecc-extras) |
+| Skill selection | [Auto-router](plugins/ecc-auto-router) suggests relevant skills before a model call. |
 
-Copy any `ecc-*` folder into your Hermes/Athena plugins directory:
+## Development
 
-```bash
-cp -r plugins/ecc-python ~/.hermes/plugins/
-```
+Run these checks from a checkout that includes the editor. The repository tests cover the installer and pack structure. The second suite exercises document permissions, review requests, and packaging with a simulated model.
 
-Or copy all:
-
-```bash
-cp -r plugins/ecc-* ~/.hermes/plugins/
-```
-
-Then restart Hermes/Athena and list skills/plugins to verify they are available.
-
-## Testing
-
-Run tests locally:
-
-```bash
-python -m pip install -U pytest
+```sh
+python -m pip install pytest ruff bandit
 python -m pytest -q
+python -m unittest discover -s plugins/sentio-document-editor/tests
+python -m ruff check .
+python -m bandit -q -r installer.py plugins
 ```
 
-## Notes
-
-- This repo mirrors plugin content from a working local Hermes plugin environment.
-- `__pycache__` and `.pyc` artifacts are excluded.
+See [Contributing](CONTRIBUTING.md) for the development workflow. When [reporting a problem](https://github.com/TheophilusChinomona/awesome-sentio-plugins/issues), include the plugin version, Hermes version, operating system, and whether the gateway is local or remote. Use a small synthetic example and remove credentials, file paths, and private document text.

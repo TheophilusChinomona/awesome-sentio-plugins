@@ -6,7 +6,7 @@ Provides 5 skills:
   - swift-concurrency-6-2
   - swift-protocol-di-testing
   - swiftui-patterns
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 
@@ -33,4 +33,4 @@ def register(ctx):
                 description=f"ECC: {skill}",
             )
 
-        pass  # No slash commands to register
+        # No slash commands to register
