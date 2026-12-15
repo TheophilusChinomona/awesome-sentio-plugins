@@ -9,6 +9,7 @@ The zip is deterministic: sorted entries, fixed timestamps and modes, no tests o
 `verify` checks the checksum, archive safety, layout and version, then loads the extracted plugin
 with a fake context in a separate interpreter. It never touches a Hermes profile.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -24,11 +25,25 @@ from pathlib import Path, PurePosixPath
 NAME = "sentio-document-editor"
 ROOT = Path(__file__).resolve().parents[1]
 FIXED_TIME = (2026, 1, 1, 0, 0, 0)
-INCLUDE_FILES = ["plugin.yaml", "__init__.py", "contract.py", "grants.py", "reviewer.py", "rpc.py", "tools.py",
-                 "README.md"]
+INCLUDE_FILES = [
+    "plugin.yaml",
+    "__init__.py",
+    "contract.py",
+    "grants.py",
+    "reviewer.py",
+    "rpc.py",
+    "tools.py",
+    "README.md",
+]
 INCLUDE_DIRS = ["contract", "skills"]
-REQUIRED = ["plugin.yaml", "__init__.py", f"skills/{NAME}/SKILL.md", "contract/v1/capabilities.response.json",
-            "contract/v1/review.request.json", "contract/v1/review.response.json"]
+REQUIRED = [
+    "plugin.yaml",
+    "__init__.py",
+    f"skills/{NAME}/SKILL.md",
+    "contract/v1/capabilities.response.json",
+    "contract/v1/review.request.json",
+    "contract/v1/review.response.json",
+]
 SKIP_PARTS = {"__pycache__", ".pytest_cache"}
 
 
@@ -41,14 +56,16 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def manifest_version(text: str) -> str:
-    m = re.search(r"^version:\s*['\"]?([0-9]+\.[0-9]+\.[0-9]+)['\"]?\s*$", text, re.M)
+    m = re.search(
+        r"^version:\s*['\"]?([0-9]+\.[0-9]+\.[0-9]+)['\"]?\s*$", text, re.MULTILINE
+    )
     if not m:
         raise PackageError("plugin.yaml has no semantic version")
     return m.group(1)
 
 
 def init_version(text: str) -> str:
-    m = re.search(r'^PLUGIN_VERSION\s*=\s*"([^"]+)"', text, re.M)
+    m = re.search(r'^PLUGIN_VERSION\s*=\s*"([^"]+)"', text, re.MULTILINE)
     if not m:
         raise PackageError("__init__.py has no PLUGIN_VERSION")
     return m.group(1)
@@ -64,8 +81,11 @@ def check_versions(root: Path) -> str:
 def collect(root: Path) -> list[str]:
     rels = list(INCLUDE_FILES)
     for d in INCLUDE_DIRS:
-        rels += [p.relative_to(root).as_posix() for p in (root / d).rglob("*")
-                 if p.is_file() and not SKIP_PARTS & set(p.parts) and p.suffix != ".pyc"]
+        rels += [
+            p.relative_to(root).as_posix()
+            for p in (root / d).rglob("*")
+            if p.is_file() and not SKIP_PARTS & set(p.parts) and p.suffix != ".pyc"
+        ]
     missing = [r for r in rels if not (root / r).is_file()]
     if missing:
         raise PackageError(f"missing source files: {missing}")
@@ -88,14 +108,25 @@ def build(out: Path, root: Path = ROOT) -> dict:
             z.writestr(info, data, compresslevel=9)
             entries[rel] = sha256_bytes(data)
     digest = sha256_bytes(archive.read_bytes())
-    (out / f"{archive.name}.sha256").write_text(f"{digest}  {archive.name}\n", encoding="utf-8", newline="\n")
-    manifest = {"name": NAME, "version": version, "archive": archive.name, "sha256": digest, "files": entries}
-    (out / f"{NAME}-{version}.manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n",
-                                                         encoding="utf-8", newline="\n")
+    (out / f"{archive.name}.sha256").write_text(
+        f"{digest}  {archive.name}\n", encoding="utf-8", newline="\n"
+    )
+    manifest = {
+        "name": NAME,
+        "version": version,
+        "archive": archive.name,
+        "sha256": digest,
+        "files": entries,
+    }
+    (out / f"{NAME}-{version}.manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
     return manifest
 
 
-PROBE = r'''
+PROBE = r"""
 import importlib.util, json, sys
 from pathlib import Path
 root = Path(sys.argv[1])
@@ -112,7 +143,7 @@ ctx = Ctx(); mod.register(ctx)
 caps = ctx.rpc["sentio.document.capabilities"]({"version": 1}, session_id="probe")
 print(json.dumps({"version": mod.PLUGIN_VERSION, "tools": sorted(ctx.tools), "rpc": sorted(ctx.rpc),
                   "skill": all(p.is_file() for p in ctx.skills.values()) and bool(ctx.skills), "caps": caps}))
-'''
+"""
 
 
 def verify(archive: Path, checksum_file: Path | None = None) -> dict:
@@ -129,11 +160,20 @@ def verify(archive: Path, checksum_file: Path | None = None) -> dict:
         with zipfile.ZipFile(archive) as z:
             for info in z.infolist():
                 p = PurePosixPath(info.filename)
-                if p.is_absolute() or ".." in p.parts or "\\" in info.filename or p.parts[:1] != (NAME,):
+                if (
+                    p.is_absolute()
+                    or ".." in p.parts
+                    or "\\" in info.filename
+                    or p.parts[:1] != (NAME,)
+                ):
                     raise PackageError(f"unsafe or misplaced entry: {info.filename}")
                 if (info.external_attr >> 16) & 0o170000 == 0o120000:
                     raise PackageError(f"symlink entry: {info.filename}")
-                if SKIP_PARTS & set(p.parts) or p.suffix == ".pyc" or "tests" in p.parts:
+                if (
+                    SKIP_PARTS & set(p.parts)
+                    or p.suffix == ".pyc"
+                    or "tests" in p.parts
+                ):
                     raise PackageError(f"development file in package: {info.filename}")
             z.extractall(dest)
         plugin = dest / NAME
@@ -143,12 +183,23 @@ def verify(archive: Path, checksum_file: Path | None = None) -> dict:
         version = check_versions(plugin)
         if version not in archive.name:
             raise PackageError("archive name does not carry the plugin version")
-        run = subprocess.run([sys.executable, "-I", "-c", PROBE, str(plugin)], capture_output=True, text=True,
-                             timeout=60, cwd=tmp)
+        run = subprocess.run(
+            [sys.executable, "-I", "-c", PROBE, str(plugin)],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            cwd=tmp,
+        )
         if run.returncode != 0:
-            raise PackageError(f"plugin failed to register: {run.stderr.strip().splitlines()[-1:]}")
+            raise PackageError(
+                f"plugin failed to register: {run.stderr.strip().splitlines()[-1:]}"
+            )
         probe = json.loads(run.stdout)
-        if probe["version"] != version or len(probe["tools"]) != 4 or not probe["skill"]:
+        if (
+            probe["version"] != version
+            or len(probe["tools"]) != 4
+            or not probe["skill"]
+        ):
             raise PackageError(f"unexpected registration: {probe}")
         if probe["caps"].get("version") != 1 or "review" not in probe["caps"]:
             raise PackageError("capabilities response breaks contract v1")

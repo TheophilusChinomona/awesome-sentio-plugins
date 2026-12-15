@@ -11,11 +11,19 @@ unknown session), and the session id handed to the plugin is that authorised one
   {"id": n, "control": "script", "quote": "...", "replacement": "...", "delay": 0.0, "fail": false}
   {"id": n, "control": "seen"}   -> every model prompt this endpoint received
 """
-import importlib.util, json, re, sys, threading, time
+
+import importlib.util
+import json
+import re
+import sys
+import threading
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("sde", HERE / "__init__.py", submodule_search_locations=[str(HERE)])
+spec = importlib.util.spec_from_file_location(
+    "sde", HERE / "__init__.py", submodule_search_locations=[str(HERE)]
+)
 sde = importlib.util.module_from_spec(spec)
 sys.modules["sde"] = sde
 spec.loader.exec_module(sde)
@@ -23,7 +31,9 @@ spec.loader.exec_module(sde)
 PROFILE, SESSIONS = sys.argv[1], set(sys.argv[2].split(","))
 FLAGS = set(sys.argv[3:])
 PREFIX = "plugin.sentio-document-editor."
-SECTION = re.compile(r'<untrusted-document id="([^"]+)">\n(.*?)\n</untrusted-document>', re.S)
+SECTION = re.compile(
+    r'<untrusted-document id="([^"]+)">\n(.*?)\n</untrusted-document>', re.DOTALL
+)
 script = {"quote": "", "replacement": "", "delay": 0.0, "fail": False}
 seen = []
 
@@ -39,8 +49,14 @@ class Llm:
         proposals = []
         for sid, text in SECTION.findall(prompt):
             if script["quote"] and text.count(script["quote"]) == 1:
-                proposals.append({"sectionId": json.loads('"%s"' % sid), "original": script["quote"],
-                                  "replacement": script["replacement"], "reason": "synthetic"})
+                proposals.append(
+                    {
+                        "sectionId": json.loads('"%s"' % sid),
+                        "original": script["quote"],
+                        "replacement": script["replacement"],
+                        "reason": "synthetic",
+                    }
+                )
                 break
         return type("R", (), {"text": json.dumps({"proposals": proposals})})()
 
@@ -52,10 +68,17 @@ class Ctx:
     def __init__(self):
         self.rpc = {}
 
-    def register_tool(self, *a, **k): pass
-    def register_hook(self, *a, **k): pass
-    def register_skill(self, *a, **k): pass
-    def register_rpc(self, name, handler): self.rpc[name] = handler
+    def register_tool(self, *a, **k):
+        pass
+
+    def register_hook(self, *a, **k):
+        pass
+
+    def register_skill(self, *a, **k):
+        pass
+
+    def register_rpc(self, name, handler):
+        self.rpc[name] = handler
 
 
 ctx = Ctx()
@@ -81,18 +104,37 @@ def handle(msg):
     if method == "runtime.describe":
         return reply({"id": mid, "result": {"capabilities": ["plugin-rpc-v1"]}})
     if method == "plugins.manage" and params == {"action": "list"}:
-        plugins = [] if "--no-plugin" in FLAGS else [{"name": "sentio-document-editor", "enabled": True}]
+        plugins = (
+            []
+            if "--no-plugin" in FLAGS
+            else [{"name": "sentio-document-editor", "enabled": True}]
+        )
         return reply({"id": mid, "result": {"plugins": plugins}})
     session = params.get("session_id")
     if session not in SESSIONS:
-        return reply({"id": mid, "error": {"code": 4001, "message": "session not found"}})
-    handler = ctx.rpc.get(method[len(PREFIX):]) if method.startswith(PREFIX) else None
+        return reply(
+            {"id": mid, "error": {"code": 4001, "message": "session not found"}}
+        )
+    handler = ctx.rpc.get(method[len(PREFIX) :]) if method.startswith(PREFIX) else None
     if handler is None:
-        return reply({"id": mid, "error": {"code": -32601, "message": "method not found: " + method}})
+        return reply(
+            {
+                "id": mid,
+                "error": {"code": -32601, "message": "method not found: " + method},
+            }
+        )
     try:
         reply({"id": mid, "result": handler(dict(params), session_id=session)})
     except Exception as exc:  # the gateway reports plugin errors as plugin_rpc_failed
-        reply({"id": mid, "error": {"code": 5000, "message": "plugin_rpc_failed: %s: %s" % (type(exc).__name__, exc)}})
+        reply(
+            {
+                "id": mid,
+                "error": {
+                    "code": 5000,
+                    "message": "plugin_rpc_failed: %s: %s" % (type(exc).__name__, exc),
+                },
+            }
+        )
 
 
 for line in sys.stdin:

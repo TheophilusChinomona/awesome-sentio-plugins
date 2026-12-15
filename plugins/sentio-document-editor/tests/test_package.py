@@ -1,3 +1,4 @@
+import sys
 import importlib.util
 import shutil
 import tempfile
@@ -6,9 +7,11 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("sde_package", HERE / "scripts" / "package.py")
+spec = importlib.util.spec_from_file_location(
+    "sde_package", HERE / "scripts" / "package.py"
+)
 pkg = importlib.util.module_from_spec(spec)
-import sys
+
 sys.modules["sde_package"] = pkg
 spec.loader.exec_module(pkg)
 
@@ -37,14 +40,20 @@ class Packaging(unittest.TestCase):
         out.mkdir(exist_ok=True)
         archive = out / self.archive.name
         rewrite_zip(self.archive, archive, edit)
-        (out / (archive.name + ".sha256")).write_text(f"{pkg.sha256_bytes(archive.read_bytes())}  {archive.name}\n")
+        (out / (archive.name + ".sha256")).write_text(
+            f"{pkg.sha256_bytes(archive.read_bytes())}  {archive.name}\n"
+        )
         return archive
 
     def test_build_is_reproducible_and_checksum_matches(self):
         again = pkg.build(self.tmp / "b")
         self.assertEqual(again["sha256"], self.manifest["sha256"])
-        self.assertEqual(self.archive.read_bytes(), (self.tmp / "b" / self.archive.name).read_bytes())
-        self.assertEqual(pkg.sha256_bytes(self.archive.read_bytes()), self.manifest["sha256"])
+        self.assertEqual(
+            self.archive.read_bytes(), (self.tmp / "b" / self.archive.name).read_bytes()
+        )
+        self.assertEqual(
+            pkg.sha256_bytes(self.archive.read_bytes()), self.manifest["sha256"]
+        )
         self.assertIn(self.manifest["version"], self.archive.name)
 
     def test_layout_has_no_dev_files(self):
@@ -52,8 +61,16 @@ class Packaging(unittest.TestCase):
             names = z.namelist()
         self.assertEqual(names, sorted(names))
         self.assertIn("sentio-document-editor/plugin.yaml", names)
-        self.assertIn("sentio-document-editor/skills/sentio-document-editor/SKILL.md", names)
-        self.assertFalse([n for n in names if "/tests/" in n or "__pycache__" in n or n.endswith(".pyc")])
+        self.assertIn(
+            "sentio-document-editor/skills/sentio-document-editor/SKILL.md", names
+        )
+        self.assertFalse(
+            [
+                n
+                for n in names
+                if "/tests/" in n or "__pycache__" in n or n.endswith(".pyc")
+            ]
+        )
 
     def test_clean_staging_verifies(self):
         result = pkg.verify(self.archive)
@@ -67,7 +84,9 @@ class Packaging(unittest.TestCase):
         bad.mkdir()
         target = bad / self.archive.name
         target.write_bytes(self.archive.read_bytes() + b"x")
-        (bad / (target.name + ".sha256")).write_text((self.archive.parent / (self.archive.name + ".sha256")).read_text())
+        (bad / (target.name + ".sha256")).write_text(
+            (self.archive.parent / (self.archive.name + ".sha256")).read_text()
+        )
         with self.assertRaisesRegex(pkg.PackageError, "SHA-256"):
             pkg.verify(target)
 
@@ -84,8 +103,14 @@ class Packaging(unittest.TestCase):
             pkg.verify(bad)
 
     def test_version_mismatch_fails(self):
-        bad = self.reseal("vers", lambda n, d: d.replace(b"PLUGIN_VERSION = ", b"PLUGIN_VERSION = \"9.9.9\"  # ")
-                          if n.endswith("__init__.py") else d)
+        bad = self.reseal(
+            "vers",
+            lambda n, d: (
+                d.replace(b"PLUGIN_VERSION = ", b'PLUGIN_VERSION = "9.9.9"  # ')
+                if n.endswith("__init__.py")
+                else d
+            ),
+        )
         with self.assertRaisesRegex(pkg.PackageError, "differ"):
             pkg.verify(bad)
 
@@ -96,19 +121,29 @@ class Packaging(unittest.TestCase):
         shutil.copy(self.archive, archive)
         with zipfile.ZipFile(archive, "a") as z:
             z.writestr("sentio-document-editor/../evil.py", "x")
-        (out / (archive.name + ".sha256")).write_text(f"{pkg.sha256_bytes(archive.read_bytes())}  x\n")
+        (out / (archive.name + ".sha256")).write_text(
+            f"{pkg.sha256_bytes(archive.read_bytes())}  x\n"
+        )
         with self.assertRaisesRegex(pkg.PackageError, "unsafe"):
             pkg.verify(archive)
         archive2 = self.reseal("dev", lambda n, d: d)
         with zipfile.ZipFile(archive2, "a") as z:
             z.writestr("sentio-document-editor/__pycache__/x.pyc", "x")
-        (archive2.parent / (archive2.name + ".sha256")).write_text(f"{pkg.sha256_bytes(archive2.read_bytes())}  x\n")
+        (archive2.parent / (archive2.name + ".sha256")).write_text(
+            f"{pkg.sha256_bytes(archive2.read_bytes())}  x\n"
+        )
         with self.assertRaisesRegex(pkg.PackageError, "development file"):
             pkg.verify(archive2)
 
     def test_broken_plugin_fails_registration(self):
-        bad = self.reseal("broken", lambda n, d: d.replace(b"def register(ctx)", b"def register_(ctx)")
-                          if n.endswith("/__init__.py") else d)
+        bad = self.reseal(
+            "broken",
+            lambda n, d: (
+                d.replace(b"def register(ctx)", b"def register_(ctx)")
+                if n.endswith("/__init__.py")
+                else d
+            ),
+        )
         with self.assertRaisesRegex(pkg.PackageError, "failed to register"):
             pkg.verify(bad)
 

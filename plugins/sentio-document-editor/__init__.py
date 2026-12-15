@@ -2,6 +2,7 @@
 
 The plugin never writes files. It sees only content that Sentio One sends in an approved review request.
 """
+
 from __future__ import annotations
 
 import logging
@@ -18,15 +19,30 @@ PLUGIN_VERSION = "0.1.1"
 
 def register(ctx) -> GrantStore:
     store = GrantStore()
-    agent = lambda: str(getattr(ctx, "profile_name", "") or "")  # trusted: derived from the serving profile
-    reviewer = lambda: llm_reviewer(ctx.llm) if getattr(ctx, "llm", None) is not None else None
+    def agent():
+        return str(
+            getattr(ctx, "profile_name", "") or ""
+        )  # trusted: derived from the serving profile
+    def reviewer():
+        return (
+            llm_reviewer(ctx.llm) if getattr(ctx, "llm", None) is not None else None
+        )
 
     for name, handler in make_tools(store, agent).items():
-        ctx.register_tool(name=name, toolset="sentio-document-editor", schema=SCHEMAS[name], handler=handler,
-                          description=SCHEMAS[name]["description"])
+        ctx.register_tool(
+            name=name,
+            toolset="sentio-document-editor",
+            schema=SCHEMAS[name],
+            handler=handler,
+            description=SCHEMAS[name]["description"],
+        )
     for name, handler in make_rpc(store, agent, reviewer, PLUGIN_VERSION).items():
         ctx.register_rpc(name, handler)
-    ctx.register_hook("on_session_end", lambda session_id="", **_: store.revoke_session(session_id))
+    ctx.register_hook(
+        "on_session_end", lambda session_id="", **_: store.revoke_session(session_id)
+    )
     skill = Path(__file__).parent / "skills" / "sentio-document-editor" / "SKILL.md"
-    ctx.register_skill("sentio-document-editor", skill, "Review documents with Sentio One safely.")
+    ctx.register_skill(
+        "sentio-document-editor", skill, "Review documents with Sentio One safely."
+    )
     return store
