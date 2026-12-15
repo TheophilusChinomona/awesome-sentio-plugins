@@ -1,0 +1,51 @@
+name: deploy-gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Deployment environment"
+        required: true
+        default: production
+        type: choice
+        options:
+          - staging
+          - production
+      ref:
+        description: "Git ref to validate"
+        required: true
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Show target
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          TARGET_REF: ${{ inputs.ref }}
+        run: |
+          printf 'Environment: %s\n' "$TARGET_ENVIRONMENT"
+          printf 'Ref: %s\n' "$TARGET_REF"
+
+      - name: Run smoke check
+        env:
+          SMOKE_URL: ${{ secrets[inputs.environment == 'staging' && 'STAGING_SMOKE_URL' || 'PRODUCTION_SMOKE_URL'] }}
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          if [ -z "$SMOKE_URL" ]; then
+            echo "Missing smoke URL for $TARGET_ENVIRONMENT"
+            exit 1
+          fi
+          curl -fsSL --proto "=https" --max-time 15 -- "$SMOKE_URL" > /dev/null
+          echo "Smoke check passed"

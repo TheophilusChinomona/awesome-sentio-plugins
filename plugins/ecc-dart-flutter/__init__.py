@@ -9,7 +9,7 @@ Provides 8 skills:
   - dart-flutter-patterns
   - flutter-dart-code-review
   - rules-dart
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 

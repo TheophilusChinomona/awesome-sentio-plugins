@@ -12,7 +12,7 @@ Provides 11 skills:
   - python-testing
   - pytorch-patterns
   - rules-python
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 

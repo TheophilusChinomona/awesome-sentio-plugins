@@ -32,7 +32,7 @@ Provides 31 skills:
   - token-budget-advisor
   - video-editing
   - videodb
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 
