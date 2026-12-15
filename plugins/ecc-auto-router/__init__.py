@@ -5,53 +5,53 @@ relevant ECC plugin skill(s), then injects a short routing directive into the
 current user turn context.
 """
 
+# ruff: noqa: N999
 from __future__ import annotations
 
 import re
-from typing import List
 
 # Keep mapping minimal and deterministic.
 _RULES = [
     # Security first when explicit
-    (re.compile(r"\b(security|vuln|vulnerability|audit|pentest|threat|xss|sqli|csrf)\b", re.I),
+    (re.compile(r"\b(security|vuln|vulnerability|audit|pentest|threat|xss|sqli|csrf)\b", re.IGNORECASE),
      ["ecc-security:security-review"]),
 
     # Language/domain primary
-    (re.compile(r"\b(django|flask|fastapi|pytorch|python|pytest|mypy|ruff)\b", re.I),
+    (re.compile(r"\b(django|flask|fastapi|pytorch|python|pytest|mypy|ruff)\b", re.IGNORECASE),
      ["ecc-python:python-patterns"]),
-    (re.compile(r"\b(rust|cargo|clippy|tokio)\b", re.I),
+    (re.compile(r"\b(rust|cargo|clippy|tokio)\b", re.IGNORECASE),
      ["ecc-rust:rust-patterns"]),
-    (re.compile(r"\b(next\.js|nextjs|nuxt|nestjs|typescript|javascript|react|node)\b", re.I),
+    (re.compile(r"\b(next\.js|nextjs|nuxt|nestjs|typescript|javascript|react|node)\b", re.IGNORECASE),
      ["ecc-typescript:frontend-patterns"]),
-    (re.compile(r"\b(spring|springboot|java|kotlin|gradle|maven|ktor)\b", re.I),
+    (re.compile(r"\b(spring|springboot|java|kotlin|gradle|maven|ktor)\b", re.IGNORECASE),
      ["ecc-java-kotlin:springboot-patterns"]),
-    (re.compile(r"\b(golang|\bgo\b|gin|fiber)\b", re.I),
+    (re.compile(r"\b(golang|\bgo\b|gin|fiber)\b", re.IGNORECASE),
      ["ecc-go:golang-patterns"]),
-    (re.compile(r"\b(c\+\+|cpp|cmake)\b", re.I),
+    (re.compile(r"\b(c\+\+|cpp|cmake)\b", re.IGNORECASE),
      ["ecc-cpp:cpp-coding-standards"]),
-    (re.compile(r"\b(c#|dotnet|\.net|asp\.net)\b", re.I),
+    (re.compile(r"\b(c#|dotnet|\.net|asp\.net)\b", re.IGNORECASE),
      ["ecc-dotnet:dotnet-patterns"]),
-    (re.compile(r"\b(swift|swiftui|xcode|ios)\b", re.I),
+    (re.compile(r"\b(swift|swiftui|xcode|ios)\b", re.IGNORECASE),
      ["ecc-swift:swift-concurrency-6-2"]),
-    (re.compile(r"\b(flutter|dart)\b", re.I),
+    (re.compile(r"\b(flutter|dart)\b", re.IGNORECASE),
      ["ecc-dart-flutter:dart-flutter-patterns"]),
-    (re.compile(r"\b(laravel|php)\b", re.I),
+    (re.compile(r"\b(laravel|php)\b", re.IGNORECASE),
      ["ecc-php:laravel-patterns"]),
-    (re.compile(r"\b(perl)\b", re.I),
+    (re.compile(r"\b(perl)\b", re.IGNORECASE),
      ["ecc-perl:perl-patterns"]),
 
     # DevOps
-    (re.compile(r"\b(ci/cd|deploy|deployment|docker|kubernetes|k8s|pipeline|terraform)\b", re.I),
+    (re.compile(r"\b(ci/cd|deploy|deployment|docker|kubernetes|k8s|pipeline|terraform)\b", re.IGNORECASE),
      ["ecc-devops:deployment-patterns"]),
 ]
 
 _IMPLEMENTATION_HINT = re.compile(
-    r"\b(implement|build|create|add|feature|bug|fix|refactor|rewrite|patch)\b", re.I
+    r"\b(implement|build|create|add|feature|bug|fix|refactor|rewrite|patch)\b", re.IGNORECASE
 )
 
 
-def _route_skills(user_message: str) -> List[str]:
-    picks: List[str] = []
+def _route_skills(user_message: str) -> list[str]:
+    picks: list[str] = []
 
     for pattern, skills in _RULES:
         if pattern.search(user_message):

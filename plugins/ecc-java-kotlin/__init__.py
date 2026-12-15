@@ -24,7 +24,7 @@ Provides 23 skills:
   - springboot-security
   - springboot-tdd
   - springboot-verification
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 

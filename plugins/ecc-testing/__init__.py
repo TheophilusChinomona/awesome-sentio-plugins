@@ -10,7 +10,7 @@ Provides 9 skills:
   - cmd-test-coverage
   - e2e-testing
   - eval-harness
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 

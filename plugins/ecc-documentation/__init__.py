@@ -15,7 +15,7 @@ Provides 14 skills:
   - knowledge-ops
   - research-ops
   - search-first
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 

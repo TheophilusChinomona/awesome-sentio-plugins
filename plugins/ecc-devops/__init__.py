@@ -16,7 +16,7 @@ Provides 15 skills:
   - opensource-pipeline
   - project-flow-ops
   - terminal-ops
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 

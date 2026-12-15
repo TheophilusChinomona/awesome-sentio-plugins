@@ -9,7 +9,7 @@ Provides 8 skills:
   - cpp-coding-standards
   - cpp-testing
   - rules-cpp
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 
