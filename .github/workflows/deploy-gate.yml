@@ -40,11 +40,12 @@ jobs:
 
       - name: Run smoke check
         env:
-          SMOKE_URL: ${{ secrets.PRODUCTION_SMOKE_URL }}
+          SMOKE_URL: ${{ secrets[inputs.environment == 'staging' && 'STAGING_SMOKE_URL' || 'PRODUCTION_SMOKE_URL'] }}
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
         run: |
           if [ -z "$SMOKE_URL" ]; then
-            echo "Missing required secret: PRODUCTION_SMOKE_URL"
+            echo "Missing smoke URL for $TARGET_ENVIRONMENT"
             exit 1
           fi
-          curl -fsSL --max-time 15 "$SMOKE_URL" > /dev/null
+          curl -fsSL --proto "=https" --max-time 15 -- "$SMOKE_URL" > /dev/null
           echo "Smoke check passed"
