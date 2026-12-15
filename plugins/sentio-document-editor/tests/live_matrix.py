@@ -21,6 +21,7 @@ import zipfile
 from pathlib import Path
 
 from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
 
 ZIP, WORK = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
 HOME, LOG = WORK / "home", WORK / "model.jsonl"
@@ -62,6 +63,7 @@ def check(name, ok, detail=""):
 def hermes(*args, timeout=900):
     p = subprocess.run(
         ["hermes", *args],
+        check=False,
         env=ENV,
         capture_output=True,
         text=True,
@@ -76,7 +78,9 @@ def hermes(*args, timeout=900):
 def kill_tree(proc):
     if proc and proc.poll() is None:
         subprocess.run(
-            ["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True
+            ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+            check=False,
+            capture_output=True,
         )
 
 
@@ -96,21 +100,22 @@ def start_model():
 
 
 def start_gateway():
-    p = subprocess.Popen(
-        [
-            "hermes",
-            "gateway",
-            "run",
-            "--listen",
-            f"127.0.0.1:{GW_PORT}",
-            "--force",
-            "-q",
-        ],
-        env=ENV,
-        stdin=subprocess.DEVNULL,
-        stdout=open(WORK / "gateway.out", "ab"),
-        stderr=subprocess.STDOUT,
-    )
+    with (WORK / "gateway.out").open("ab") as log:
+        p = subprocess.Popen(
+            [
+                "hermes",
+                "gateway",
+                "run",
+                "--listen",
+                f"127.0.0.1:{GW_PORT}",
+                "--force",
+                "-q",
+            ],
+            env=ENV,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
     try:
         # The first attach can wait for the isolated runtime to finish installing.
         for attempt in range(120):
@@ -132,7 +137,7 @@ def start_gateway():
 
 
 async def dial():
-    rc, out = hermes("gateway", "attach", "--json", timeout=60)
+    _rc, out = hermes("gateway", "attach", "--json", timeout=60)
     info = json.loads(out)
     assert f":{GW_PORT}" in info["url"], (
         "attached to a gateway that is not the disposable one"
@@ -164,8 +169,8 @@ class Wire:
                 )
                 if f and not f.done():
                     f.set_result(m)
-        except Exception:
-            pass
+        except ConnectionClosed:
+            return
 
     async def call(self, method, params, timeout=60):
         self.n += 1
@@ -449,6 +454,7 @@ def main():
                 "--sha256",
                 str(ZIP) + ".sha256",
             ],
+            check=False,
             capture_output=True,
             timeout=30,
         )

@@ -1,6 +1,6 @@
-import sys
 import importlib.util
 import shutil
+import sys
 import tempfile
 import unittest
 import zipfile

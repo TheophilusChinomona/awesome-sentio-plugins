@@ -185,6 +185,7 @@ def verify(archive: Path, checksum_file: Path | None = None) -> dict:
             raise PackageError("archive name does not carry the plugin version")
         run = subprocess.run(
             [sys.executable, "-I", "-c", PROBE, str(plugin)],
+            check=False,
             capture_output=True,
             text=True,
             timeout=60,

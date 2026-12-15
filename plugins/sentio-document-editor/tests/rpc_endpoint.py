@@ -51,7 +51,7 @@ class Llm:
             if script["quote"] and text.count(script["quote"]) == 1:
                 proposals.append(
                     {
-                        "sectionId": json.loads('"%s"' % sid),
+                        "sectionId": json.loads(f'"{sid}"'),
                         "original": script["quote"],
                         "replacement": script["replacement"],
                         "reason": "synthetic",
@@ -125,13 +125,13 @@ def handle(msg):
         )
     try:
         reply({"id": mid, "result": handler(dict(params), session_id=session)})
-    except Exception as exc:  # the gateway reports plugin errors as plugin_rpc_failed
+    except Exception as exc:  # noqa: BLE001 - the gateway reports plugin errors as plugin_rpc_failed
         reply(
             {
                 "id": mid,
                 "error": {
                     "code": 5000,
-                    "message": "plugin_rpc_failed: %s: %s" % (type(exc).__name__, exc),
+                    "message": f"plugin_rpc_failed: {type(exc).__name__}: {exc}",
                 },
             }
         )

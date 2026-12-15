@@ -14,6 +14,7 @@ import subprocess
 import sys
 
 from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
 
 PFX = "plugin.sentio-document-editor.sentio."
 CAP, REV, REVOKE = (
@@ -30,7 +31,7 @@ SECTION = "Bidder shall pay within 60 days."
 _ids = itertools.count(1)
 
 
-async def dial():
+def connection_info():
     if (
         "--tickets" in sys.argv
     ):  # remote-style: the ticket helper a client runs over SSH, then a forwarded port
@@ -49,20 +50,21 @@ async def dial():
         origin = ep.get("api_origin") or hello.get("api_origin")
         ticket = t.get("ticket") or (t.get("result") or {}).get("ticket")
         url = origin.replace("http:", "ws:") + "/api/ws"
-        return await connect(
-            url,
-            subprotocols=["hermes-gateway-v1", "hermes-gateway-ticket." + ticket],
-            proxy=None,
-            open_timeout=10,
-            max_size=None,
-        )
+        return {
+            "url": url,
+            "protocols": ["hermes-gateway-v1", "hermes-gateway-ticket." + ticket],
+        }
     out = subprocess.run(
         ["hermes", "gateway", "attach", "--json"],
         capture_output=True,
         text=True,
         check=True,
     ).stdout
-    info = json.loads(out)
+    return json.loads(out)
+
+
+async def dial():
+    info = await asyncio.to_thread(connection_info)
     ws = await connect(
         info["url"],
         subprotocols=info["protocols"],
@@ -91,8 +93,8 @@ class Wire:
                 )
                 if fut and not fut.done():
                     fut.set_result(msg)
-        except Exception:
-            pass
+        except ConnectionClosed:
+            return
 
     async def close(self):
         await self.ws.close()

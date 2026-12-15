@@ -6,6 +6,7 @@ any payload; it is bound by the gateway context and any attempt to supply it is 
 
 from __future__ import annotations
 
+import itertools
 from typing import Any
 
 VERSION = 1
@@ -147,7 +148,7 @@ def locate(section_id: str, original: str, section_text: str) -> tuple[int, int]
 def check_disjoint(spans: list[tuple[int, int]]) -> None:
     """Spans in one section must not overlap (an edit would shift or swallow the other); adjacent spans are fine."""
     ordered = sorted(spans)
-    for (_, prev_end), (nxt_start, _) in zip(ordered, ordered[1:]):
+    for (_, prev_end), (nxt_start, _) in itertools.pairwise(ordered):
         if nxt_start < prev_end:
             raise ContractError(
                 "invalid_proposals", "proposals overlap within a section"
