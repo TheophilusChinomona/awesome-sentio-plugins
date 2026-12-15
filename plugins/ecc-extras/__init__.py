@@ -84,7 +84,7 @@ Provides 83 skills:
   - visa-doc-translate
   - workspace-surface-audit
   - x-api
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 

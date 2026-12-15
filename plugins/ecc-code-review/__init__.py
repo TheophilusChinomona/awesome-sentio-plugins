@@ -15,7 +15,7 @@ Provides 14 skills:
   - plankton-code-quality
   - repo-scan
   - rules-distill
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 

@@ -1,8 +1,8 @@
 from installer import (
     discover_plugins,
-    parse_selection,
     install_selected_plugins,
     parse_plugin_names,
+    parse_selection,
 )
 
 

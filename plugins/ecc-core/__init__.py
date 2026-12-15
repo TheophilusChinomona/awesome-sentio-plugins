@@ -28,7 +28,7 @@ Provides 27 skills:
   - strategic-compact
   - tdd-workflow
   - verification-loop
-"""
+"""  # noqa: N999
 
 from pathlib import Path
 
