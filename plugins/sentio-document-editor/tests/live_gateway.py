@@ -10,7 +10,11 @@ sentinels only. Prints one JSON line per scenario.
 import asyncio
 import itertools
 import json
-import subprocess
+import os
+import shutil
+
+# Only invoke known executables with argument lists and no shell.
+import subprocess  # nosec B404
 import sys
 
 from websockets.asyncio.client import connect
@@ -31,12 +35,19 @@ SECTION = "Bidder shall pay within 60 days."
 _ids = itertools.count(1)
 
 
+def executable(name):
+    path = shutil.which(name)
+    if not path:
+        raise FileNotFoundError(name)
+    return os.path.abspath(path)
+
+
 def connection_info():
     if (
         "--tickets" in sys.argv
     ):  # remote-style: the ticket helper a client runs over SSH, then a forwarded port
-        proc = subprocess.Popen(
-            ["hermes", "gateway", "tickets", "--serve"],
+        proc = subprocess.Popen(  # nosec B603
+            [executable("hermes"), "gateway", "tickets", "--serve"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             text=True,
@@ -54,8 +65,8 @@ def connection_info():
             "url": url,
             "protocols": ["hermes-gateway-v1", "hermes-gateway-ticket." + ticket],
         }
-    out = subprocess.run(
-        ["hermes", "gateway", "attach", "--json"],
+    out = subprocess.run(  # nosec B603
+        [executable("hermes"), "gateway", "attach", "--json"],
         capture_output=True,
         text=True,
         check=True,

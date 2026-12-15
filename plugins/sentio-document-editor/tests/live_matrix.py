@@ -14,7 +14,9 @@ import json
 import os
 import shutil
 import socket
-import subprocess
+
+# Only invoke known executables with argument lists and no shell.
+import subprocess  # nosec B404
 import sys
 import time
 import zipfile
@@ -60,9 +62,16 @@ def check(name, ok, detail=""):
         FAILS.append(name)
 
 
+def executable(name):
+    path = shutil.which(name)
+    if not path:
+        raise FileNotFoundError(name)
+    return os.path.abspath(path)
+
+
 def hermes(*args, timeout=900):
-    p = subprocess.run(
-        ["hermes", *args],
+    p = subprocess.run(  # nosec B603
+        [executable("hermes"), *args],
         check=False,
         env=ENV,
         capture_output=True,
@@ -77,8 +86,8 @@ def hermes(*args, timeout=900):
 
 def kill_tree(proc):
     if proc and proc.poll() is None:
-        subprocess.run(
-            ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+        subprocess.run(  # nosec B603
+            [executable("taskkill"), "/F", "/T", "/PID", str(proc.pid)],
             check=False,
             capture_output=True,
         )
@@ -94,16 +103,16 @@ def write_config(extra=""):
 
 
 def start_model():
-    return subprocess.Popen(
+    return subprocess.Popen(  # nosec B603
         [sys.executable, str(HERE / "fake_model.py"), str(MODEL_PORT), str(LOG)]
     )
 
 
 def start_gateway():
     with (WORK / "gateway.out").open("ab") as log:
-        p = subprocess.Popen(
+        p = subprocess.Popen(  # nosec B603
             [
-                "hermes",
+                executable("hermes"),
                 "gateway",
                 "run",
                 "--listen",
@@ -139,9 +148,8 @@ def start_gateway():
 async def dial():
     _rc, out = hermes("gateway", "attach", "--json", timeout=60)
     info = json.loads(out)
-    assert f":{GW_PORT}" in info["url"], (
-        "attached to a gateway that is not the disposable one"
-    )
+    if f":{GW_PORT}" not in info["url"]:
+        raise RuntimeError("attached to a gateway that is not the disposable one")
     return Wire(
         await connect(
             info["url"],
@@ -445,7 +453,7 @@ def main():
         # leave the enabled copy intact and able to review after the next restart.
         damaged = WORK / "bad-update.zip"
         damaged.write_bytes(ZIP.read_bytes() + b"corrupt")
-        verification = subprocess.run(
+        verification = subprocess.run(  # nosec B603
             [
                 sys.executable,
                 str(HERE.parent / "scripts" / "package.py"),

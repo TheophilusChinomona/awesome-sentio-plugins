@@ -16,7 +16,9 @@ import argparse
 import hashlib
 import json
 import re
-import subprocess
+
+# Only invoke known executables with argument lists and no shell.
+import subprocess  # nosec B404
 import sys
 import tempfile
 import zipfile
@@ -183,7 +185,7 @@ def verify(archive: Path, checksum_file: Path | None = None) -> dict:
         version = check_versions(plugin)
         if version not in archive.name:
             raise PackageError("archive name does not carry the plugin version")
-        run = subprocess.run(
+        run = subprocess.run(  # nosec B603
             [sys.executable, "-I", "-c", PROBE, str(plugin)],
             check=False,
             capture_output=True,
