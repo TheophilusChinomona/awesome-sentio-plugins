@@ -16,19 +16,27 @@ on:
         required: true
         default: main
 
+permissions:
+  contents: read
+
 jobs:
   deploy-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: ${{ inputs.environment }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+          persist-credentials: false
 
       - name: Show target
+        env:
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          TARGET_REF: ${{ inputs.ref }}
         run: |
-          echo "Environment: ${{ inputs.environment }}"
-          echo "Ref: ${{ inputs.ref }}"
+          printf 'Environment: %s\n' "$TARGET_ENVIRONMENT"
+          printf 'Ref: %s\n' "$TARGET_REF"
 
       - name: Run smoke check
         env:
